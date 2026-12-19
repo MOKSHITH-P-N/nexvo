@@ -22,7 +22,9 @@
 }
 
 .assessment-muted {
+  text-align: center;
   color: #73786f;
+  margin:0 auto !important;
 }
 
 .assessment-card {

@@ -8,10 +8,15 @@
   font-family: "Nunito", sans-serif;
 }
 
-.internships-header {
-  max-width: 1100px;
-  margin: 0 auto 32px;
+.internships-header  {
+ text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  
 }
+
 
 .internships-back-button {
   border: none;

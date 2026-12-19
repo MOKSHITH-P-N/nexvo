@@ -27,7 +27,17 @@
 }
 
 .hackathons-header {
-  margin-bottom: 32px;
+  
+ text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  
+}
+
+.hackathons-header.p{
+  text-align: center;
 }
 
 .hackathons-eyebrow,

@@ -865,25 +865,39 @@ ${skillName}
 
 Generate exactly ${questionCount} multiple-choice technical questions.
 
-Rules:
+STRICT RULES:
 
 1. Every question must specifically test the selected skill: ${skillName}.
 2. Do not generate questions for unrelated skills.
 3. Generate exactly ${questionCount} questions.
 4. Every question must have exactly 4 options.
-5. Options must be A, B, C and D.
-6. Every question must have exactly one correct answer.
-7. correct_answer must be A, B, C or D.
-8. Every question is worth exactly 1 mark.
-9. Questions must test technical understanding.
-10. Questions should cover different concepts within the selected skill.
-11. Difficulty should be appropriate for a freelancer technical assessment.
-12. Do not create ambiguous questions.
-13. Do not include explanations.
-14. Do not include hints.
-15. Return ONLY valid JSON.
-16. Do not use Markdown.
-17. Do not use code fences.
+5. Options MUST be labeled exactly A, B, C and D.
+6. Every option value MUST be a non-empty string.
+7. Never use null, undefined, empty strings, numbers, arrays, or objects as option values.
+8. Every question must have exactly one correct answer.
+9. correct_answer MUST be exactly one of: A, B, C, D.
+10. Every question is worth exactly 1 mark.
+11. Questions must test technical understanding.
+12. Questions should cover different concepts within the selected skill.
+13. Difficulty should be appropriate for a freelancer technical assessment.
+14. Do not create ambiguous questions.
+15. Do not include explanations.
+16. Do not include hints.
+17. Return ONLY valid JSON.
+18. Do not use Markdown.
+19. Do not use code fences.
+20. Do not add any text before or after the JSON.
+
+IMPORTANT OPTION REQUIREMENT:
+
+For EVERY question, verify that:
+
+A is a meaningful non-empty string.
+B is a meaningful non-empty string.
+C is a meaningful non-empty string.
+D is a meaningful non-empty string.
+
+Do NOT leave any option blank.
 
 Required JSON structure:
 
@@ -903,202 +917,368 @@ Required JSON structure:
         }
     ]
 }
+
+Before returning the response, verify:
+
+- There are exactly ${questionCount} questions.
+- Every question has A, B, C and D.
+- Every A, B, C and D value is a non-empty string.
+- Every correct_answer is A, B, C or D.
+- Every marks value is exactly 1.
+- The response is valid JSON.
 `;
 
-    const response =
-        await client.chat.completions.create({
-
-            model: 'openrouter/free',
-
-            messages: [
-                {
-                    role: 'user',
-                    content: prompt
-                }
-            ]
-        });
-
-    let content =
-        response.choices?.[0]?.message?.content;
-
-    if (!content) {
-        throw new Error(
-            'OpenRouter returned an empty assessment response'
-        );
-    }
-        content = content.trim();
-
-// --------------------------------------------------------
-// EXTRACT JSON OBJECT
-// --------------------------------------------------------
-
-const jsonStart = content.indexOf('{');
-const jsonEnd = content.lastIndexOf('}');
-
-if (
-    jsonStart === -1 ||
-    jsonEnd === -1 ||
-    jsonEnd <= jsonStart
-) {
-    console.error(
-        'Could not find JSON object in OpenRouter assessment response:'
-    );
-
-    console.error(content);
-
-    throw new Error(
-        'OpenRouter did not return a valid assessment JSON object'
-    );
-}
-
-const jsonContent = content.slice(
-    jsonStart,
-    jsonEnd + 1
-);
-
-let parsed;
-
-try {
-
-    parsed = JSON.parse(jsonContent);
-
-} catch (error) {
-
-    console.error(
-        'Invalid assessment JSON returned by OpenRouter:'
-    );
-
-    console.error('RAW RESPONSE:');
-    console.error(content);
-
-    console.error('EXTRACTED JSON:');
-    console.error(jsonContent);
-
-    console.error('JSON PARSE ERROR:');
-    console.error(error.message);
-
-    throw new Error(
-        'OpenRouter returned invalid assessment JSON'
-    );
-}           
+    const validAnswers = ['A', 'B', 'C', 'D'];
 
     // --------------------------------------------------------
-    // VALIDATE ASSESSMENT STRUCTURE
+    // VALIDATE GENERATED ASSESSMENT
     // --------------------------------------------------------
 
-    if (
-        !parsed.questions ||
-        !Array.isArray(parsed.questions)
-    ) {
-
-        throw new Error(
-            'Invalid assessment structure returned by OpenRouter'
-        );
-    }
-
-    // --------------------------------------------------------
-    // STRICTLY REQUIRE EXACTLY 20 QUESTIONS
-    // --------------------------------------------------------
-
-    if (
-        parsed.questions.length !== questionCount
-    ) {
-
-        throw new Error(
-            `Expected exactly ${questionCount} questions but received ${parsed.questions.length}`
-        );
-    }
-
-    const validAnswers = [
-        'A',
-        'B',
-        'C',
-        'D'
-    ];
-
-    // --------------------------------------------------------
-    // VALIDATE EVERY QUESTION
-    // --------------------------------------------------------
-
-    for (const question of parsed.questions) {
+    const validateAssessment = (parsed) => {
 
         if (
-            !question.id ||
-            !question.question ||
-            !question.options ||
-            !question.correct_answer ||
-            question.marks !== 1
+            !parsed ||
+            typeof parsed !== 'object' ||
+            Array.isArray(parsed)
         ) {
-
             throw new Error(
-                'Invalid question structure returned by OpenRouter'
+                'Invalid assessment object returned by OpenRouter'
             );
         }
 
-        // ----------------------------------------------------
-        // VALIDATE CORRECT ANSWER
-        // ----------------------------------------------------
-
         if (
-            !validAnswers.includes(
-                question.correct_answer
-            )
+            !parsed.questions ||
+            !Array.isArray(parsed.questions)
         ) {
-
             throw new Error(
-                'Invalid correct answer returned by OpenRouter'
+                'Invalid assessment structure returned by OpenRouter'
             );
         }
 
-        // ----------------------------------------------------
-        // VALIDATE OPTIONS
-        // ----------------------------------------------------
-
-        const optionKeys =
-            Object.keys(question.options);
-
-        if (
-            optionKeys.length !== 4 ||
-            !validAnswers.every(
-                key => optionKeys.includes(key)
-            )
-        ) {
-
+        if (parsed.questions.length !== questionCount) {
             throw new Error(
-                'Each question must contain exactly four options: A, B, C and D'
+                `Expected exactly ${questionCount} questions but received ${parsed.questions.length}`
             );
         }
 
-        // ----------------------------------------------------
-        // VALIDATE OPTION VALUES
-        // ----------------------------------------------------
+        for (let index = 0; index < parsed.questions.length; index++) {
 
-        for (const key of validAnswers) {
+            const question = parsed.questions[index];
 
             if (
-                typeof question.options[key] !== 'string' ||
-                question.options[key].trim() === ''
+                !question ||
+                typeof question !== 'object' ||
+                Array.isArray(question)
             ) {
+                throw new Error(
+                    `Question ${index + 1} is invalid`
+                );
+            }
+
+            if (
+                !question.id ||
+                typeof question.question !== 'string' ||
+                question.question.trim() === '' ||
+                !question.options ||
+                typeof question.options !== 'object' ||
+                Array.isArray(question.options) ||
+                !question.correct_answer ||
+                question.marks !== 1
+            ) {
+                throw new Error(
+                    `Question ${index + 1} has an invalid structure`
+                );
+            }
+
+            // ------------------------------------------------
+            // Validate correct answer
+            // ------------------------------------------------
+
+            if (!validAnswers.includes(question.correct_answer)) {
+                throw new Error(
+                    `Question ${index + 1} has an invalid correct answer`
+                );
+            }
+
+            // ------------------------------------------------
+            // Validate exactly A, B, C, D
+            // ------------------------------------------------
+
+            const optionKeys = Object.keys(question.options);
+
+            if (
+                optionKeys.length !== 4 ||
+                !validAnswers.every(
+                    key => optionKeys.includes(key)
+                )
+            ) {
+                throw new Error(
+                    `Question ${index + 1} must contain exactly A, B, C and D options`
+                );
+            }
+
+            // ------------------------------------------------
+            // Validate every option
+            // ------------------------------------------------
+
+            for (const key of validAnswers) {
+
+                const optionValue = question.options[key];
+
+                if (
+                    typeof optionValue !== 'string' ||
+                    optionValue.trim() === ''
+                ) {
+                    throw new Error(
+                        `Question ${index + 1}: Option ${key} is invalid`
+                    );
+                }
+            }
+        }
+
+        return parsed;
+    };
+
+    // --------------------------------------------------------
+    // EXTRACT JSON OBJECT
+    // --------------------------------------------------------
+
+    const extractJsonObject = (rawContent) => {
+
+        if (
+            typeof rawContent !== 'string' ||
+            rawContent.trim() === ''
+        ) {
+            return null;
+        }
+
+        const content = rawContent.trim();
+
+        const jsonStart = content.indexOf('{');
+
+        if (jsonStart === -1) {
+            return null;
+        }
+
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+
+        for (
+            let i = jsonStart;
+            i < content.length;
+            i++
+        ) {
+
+            const char = content[i];
+
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+
+            if (char === '\\' && inString) {
+                escaped = true;
+                continue;
+            }
+
+            if (char === '"') {
+                inString = !inString;
+                continue;
+            }
+
+            if (inString) {
+                continue;
+            }
+
+            if (char === '{') {
+                depth++;
+            }
+
+            if (char === '}') {
+                depth--;
+
+                if (depth === 0) {
+                    return content.slice(
+                        jsonStart,
+                        i + 1
+                    );
+                }
+            }
+        }
+
+        return null;
+    };
+
+    // --------------------------------------------------------
+    // REQUEST OPENROUTER
+    // --------------------------------------------------------
+
+    const requestAssessment = async () => {
+
+        const response =
+            await client.chat.completions.create({
+
+                // DO NOT CHANGE THIS MODEL.
+                model: 'openrouter/free',
+
+                messages: [
+                    {
+                        role: 'system',
+                        content:
+                            'Return ONLY valid JSON. Your entire response must be one JSON object beginning with { and ending with }. Generate exactly 20 questions. Every question MUST contain four non-empty string options named A, B, C and D. Never return null or empty option values. Do not return prose, Markdown, code fences, explanations, or safety labels.'
+                    },
+                    {
+                        role: 'user',
+                        content: prompt
+                    }
+                ],
+
+                response_format: {
+                    type: 'json_object'
+                },
+
+                temperature: 0
+            });
+
+        return response
+            .choices?.[0]
+            ?.message
+            ?.content;
+    };
+
+    // --------------------------------------------------------
+    // RETRY UP TO 3 TIMES
+    // --------------------------------------------------------
+
+    const MAX_ATTEMPTS = 3;
+
+    let lastError = null;
+    let lastRawResponse = null;
+
+    for (
+        let attempt = 1;
+        attempt <= MAX_ATTEMPTS;
+        attempt++
+    ) {
+
+        try {
+
+            console.log(
+                `OPENROUTER ASSESSMENT ATTEMPT ${attempt}/${MAX_ATTEMPTS}`
+            );
+
+            const content =
+                await requestAssessment();
+
+            lastRawResponse = content;
+
+            console.log(
+                'OPENROUTER RAW ASSESSMENT RESPONSE:'
+            );
+
+            console.log(content);
+
+            if (
+                !content ||
+                typeof content !== 'string' ||
+                content.trim() === ''
+            ) {
+                throw new Error(
+                    'OpenRouter returned an empty assessment response'
+                );
+            }
+
+            const jsonContent =
+                extractJsonObject(content);
+
+            if (!jsonContent) {
+                throw new Error(
+                    'OpenRouter response did not contain a valid assessment JSON object'
+                );
+            }
+
+            let parsed;
+
+            try {
+
+                parsed = JSON.parse(jsonContent);
+
+            } catch (parseError) {
+
+                console.error(
+                    'ASSESSMENT JSON PARSE ERROR:',
+                    parseError.message
+                );
 
                 throw new Error(
-                    `Option ${key} is invalid`
+                    'OpenRouter returned malformed assessment JSON'
+                );
+            }
+
+            // Validate everything.
+            parsed = validateAssessment(parsed);
+
+            console.log(
+                'OPENROUTER ASSESSMENT VALIDATED SUCCESSFULLY'
+            );
+
+            console.log(
+                JSON.stringify(
+                    parsed,
+                    null,
+                    2
+                )
+            );
+
+            return parsed;
+
+        } catch (error) {
+
+            lastError = error;
+
+            console.error(
+                `OPENROUTER ASSESSMENT ATTEMPT ${attempt} FAILED:`
+            );
+
+            console.error(error.message);
+
+            if (attempt < MAX_ATTEMPTS) {
+
+                console.log(
+                    'Retrying assessment generation using the same openrouter/free model...'
+                );
+
+                await new Promise(
+                    resolve =>
+                        setTimeout(
+                            resolve,
+                            1000
+                        )
                 );
             }
         }
     }
 
     // --------------------------------------------------------
-    // FINAL QUESTION COUNT SAFETY CHECK
+    // ALL ATTEMPTS FAILED
     // --------------------------------------------------------
 
-    if (parsed.questions.length !== 20) {
+    console.error(
+        'OPENROUTER ASSESSMENT FAILED AFTER ALL ATTEMPTS'
+    );
 
-        throw new Error(
-            'Assessment must contain exactly 20 questions'
-        );
-    }
+    console.error(
+        'LAST RAW ASSESSMENT RESPONSE:'
+    );
 
-    return parsed;
+    console.error(lastRawResponse);
+
+    throw new Error(
+        `OpenRouter failed to generate a valid assessment after ${MAX_ATTEMPTS} attempts: ${
+            lastError?.message || 'Unknown error'
+        }`
+    );
 };
 
 
