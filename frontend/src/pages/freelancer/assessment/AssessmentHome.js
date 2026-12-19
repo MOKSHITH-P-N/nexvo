@@ -1,3 +1,4 @@
+
 import React from "react";
 
 const h = React.createElement;
@@ -143,9 +144,7 @@ export default function AssessmentHome({
           {
             value: selectedSkill,
             onChange: (event) =>
-              setSelectedSkill(
-                event.target.value
-              ),
+              setSelectedSkill(event.target.value),
             disabled: starting,
             style: {
               width: "100%",
@@ -169,16 +168,15 @@ export default function AssessmentHome({
             "Choose a skill"
           ),
 
-          skills.map(
-            (skill) =>
-              h(
-                "option",
-                {
-                  key: skill.id,
-                  value: skill.id,
-                },
-                skill.name
-              )
+          skills.map((skill) =>
+            h(
+              "option",
+              {
+                key: skill.id,
+                value: skill.id,
+              },
+              skill.name
+            )
           )
         ),
 
@@ -201,11 +199,8 @@ export default function AssessmentHome({
               className:
                 "assessment-btn assessment-btn-primary",
               onClick: requestStart,
-              disabled:
-                starting ||
-                !selectedSkill,
+              disabled: starting || !selectedSkill,
             },
-
             starting
               ? "Starting..."
               : "Start Assessment"
@@ -374,8 +369,7 @@ export default function AssessmentHome({
             h(
               "p",
               {
-                className:
-                  "assessment-muted",
+                className: "assessment-muted",
                 style: {
                   margin: 0,
                   textAlign: "center",
@@ -393,105 +387,97 @@ export default function AssessmentHome({
               },
             },
 
-            history.map(
-              (item) =>
+            history.map((item) =>
+              h(
+                "div",
+                {
+                  key: item.id,
+                  className: "assessment-card",
+                  style: {
+                    padding: "20px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "20px",
+                    flexWrap: "wrap",
+                  },
+                },
+
                 h(
                   "div",
-                  {
-                    key: item.id,
-                    className:
-                      "assessment-card",
-                    style: {
-                      padding: "20px",
-                      display: "flex",
-                      justifyContent:
-                        "space-between",
-                      alignItems:
-                        "center",
-                      gap: "20px",
-                      flexWrap: "wrap",
-                    },
-                  },
-
-                  h(
-                    "div",
-                    null,
-
-                    h(
-                      "div",
-                      {
-                        style: {
-                          fontWeight: 800,
-                          fontSize: "17px",
-                          marginBottom: "5px",
-                        },
-                      },
-                      item.skill_name ||
-                        item.skill?.name ||
-                        item.assessment_type ||
-                        "Technical Assessment"
-                    ),
-
-                    h(
-                      "div",
-                      {
-                        className:
-                          "assessment-muted",
-                        style: {
-                          fontSize: "14px",
-                        },
-                      },
-                      item.completed_at
-                        ? new Date(
-                            item.completed_at
-                          ).toLocaleString()
-                        : item.started_at
-                        ? new Date(
-                            item.started_at
-                          ).toLocaleString()
-                        : "Date unavailable"
-                    )
-                  ),
+                  null,
 
                   h(
                     "div",
                     {
                       style: {
-                        textAlign: "right",
+                        fontWeight: 800,
+                        fontSize: "17px",
+                        marginBottom: "5px",
                       },
                     },
+                    item.skill_name ||
+                      item.skill?.name ||
+                      item.assessment_type ||
+                      "Technical Assessment"
+                  ),
 
-                    h(
-                      "div",
-                      {
-                        style: {
-                          fontWeight: 800,
-                          color: "#5D7052",
-                        },
+                  h(
+                    "div",
+                    {
+                      className: "assessment-muted",
+                      style: {
+                        fontSize: "14px",
                       },
-                      item.score !==
-                        null &&
-                      item.score !==
-                        undefined
-                        ? `${item.score}%`
-                        : item.status ||
-                          "N/A"
-                    ),
+                    },
+                    item.completed_at
+                      ? new Date(
+                          item.completed_at
+                        ).toLocaleString()
+                      : item.started_at
+                      ? new Date(
+                          item.started_at
+                        ).toLocaleString()
+                      : "Date unavailable"
+                  )
+                ),
 
-                    h(
-                      "div",
-                      {
-                        className:
-                          "assessment-muted",
-                        style: {
-                          fontSize: "13px",
-                          marginTop: "3px",
-                        },
+                h(
+                  "div",
+                  {
+                    style: {
+                      textAlign: "right",
+                    },
+                  },
+
+                  // Display percentage instead of raw marks
+                  h(
+                    "div",
+                    {
+                      style: {
+                        fontWeight: 800,
+                        color: "#5D7052",
                       },
-                      item.status || ""
-                    )
+                    },
+                    item.percentage !== null &&
+                      item.percentage !== undefined
+                      ? `${Number(item.percentage).toFixed(1)}%`
+                      : item.status || "N/A"
+                  ),
+
+                  h(
+                    "div",
+                    {
+                      className: "assessment-muted",
+                      style: {
+                        fontSize: "13px",
+                        marginTop: "3px",
+                      },
+                    },
+                    item.status || ""
                   )
                 )
+              )
             )
           )
     )

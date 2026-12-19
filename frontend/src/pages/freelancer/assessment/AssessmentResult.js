@@ -1,3 +1,4 @@
+
 import React from "react";
 
 const h = React.createElement;
@@ -32,8 +33,7 @@ export default function AssessmentResult({
           h(
             "button",
             {
-              className:
-                "assessment-btn assessment-btn-primary",
+              className: "assessment-btn assessment-btn-primary",
               onClick: returnHome,
             },
             "Back to Assessments"
@@ -43,20 +43,22 @@ export default function AssessmentResult({
     );
   }
 
-  const score =
-    result.score ??
-    result.percentage ??
-    0;
+  // Backend score is raw marks.
+  // Use percentage for the percentage display.
+  const score = Number(result.percentage ?? 0);
 
+  // Total number of questions
+  const total = Number(
+    result.total_questions ??
+    result.question_count ??
+    20
+  );
+
+  // Number of correctly answered questions
   const correct =
     result.correct_answers ??
     result.correct_count ??
-    0;
-
-  const total =
-    result.total_questions ??
-    result.question_count ??
-    20;
+    Math.round((score / 100) * total);
 
   const skillName =
     result.skill_name ||
@@ -87,6 +89,7 @@ export default function AssessmentResult({
           },
         },
 
+        // Success icon
         h(
           "div",
           {
@@ -107,6 +110,7 @@ export default function AssessmentResult({
           "✓"
         ),
 
+        // Completion label
         h(
           "p",
           {
@@ -122,6 +126,7 @@ export default function AssessmentResult({
           "Assessment Complete"
         ),
 
+        // Skill name
         h(
           "h1",
           {
@@ -146,18 +151,19 @@ export default function AssessmentResult({
           "Your assessment has been submitted successfully."
         ),
 
+        // Result statistics
         h(
           "div",
           {
             style: {
               display: "grid",
-              gridTemplateColumns:
-                "repeat(3, 1fr)",
+              gridTemplateColumns: "repeat(3, 1fr)",
               gap: "14px",
               marginBottom: "35px",
             },
           },
 
+          // Percentage
           h(
             "div",
             {
@@ -167,7 +173,6 @@ export default function AssessmentResult({
                 borderRadius: "14px",
               },
             },
-
             h(
               "div",
               {
@@ -179,16 +184,14 @@ export default function AssessmentResult({
               },
               `${score}%`
             ),
-
             h(
               "div",
-              {
-                className: "assessment-muted",
-              },
+              { className: "assessment-muted" },
               "Score"
             )
           ),
 
+          // Correct answers
           h(
             "div",
             {
@@ -198,7 +201,6 @@ export default function AssessmentResult({
                 borderRadius: "14px",
               },
             },
-
             h(
               "div",
               {
@@ -210,16 +212,14 @@ export default function AssessmentResult({
               },
               correct
             ),
-
             h(
               "div",
-              {
-                className: "assessment-muted",
-              },
+              { className: "assessment-muted" },
               "Correct"
             )
           ),
 
+          // Total questions
           h(
             "div",
             {
@@ -229,7 +229,6 @@ export default function AssessmentResult({
                 borderRadius: "14px",
               },
             },
-
             h(
               "div",
               {
@@ -241,22 +240,19 @@ export default function AssessmentResult({
               },
               total
             ),
-
             h(
               "div",
-              {
-                className: "assessment-muted",
-              },
+              { className: "assessment-muted" },
               "Questions"
             )
           )
         ),
 
+        // Back button
         h(
           "button",
           {
-            className:
-              "assessment-btn assessment-btn-primary",
+            className: "assessment-btn assessment-btn-primary",
             onClick: returnHome,
           },
           "Back to Assessments"
